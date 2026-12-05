@@ -16,22 +16,22 @@ class AiSummaryServiceTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->originalApiKey = getenv('GEMINI_API_KEY_LINE_AI_BOT');
-        putenv('GEMINI_API_KEY_LINE_AI_BOT=test-api-key');
+        $this->originalApiKey = getenv('GEMINI_API_KEY_TIGERS_RESULT_DELIVERY');
+        putenv('GEMINI_API_KEY_TIGERS_RESULT_DELIVERY=test-api-key');
     }
 
     protected function tearDown(): void
     {
         if ($this->originalApiKey === false) {
-            putenv('GEMINI_API_KEY_LINE_AI_BOT');
+            putenv('GEMINI_API_KEY_TIGERS_RESULT_DELIVERY');
         } else {
-            putenv('GEMINI_API_KEY_LINE_AI_BOT=' . $this->originalApiKey);
+            putenv('GEMINI_API_KEY_TIGERS_RESULT_DELIVERY=' . $this->originalApiKey);
         }
     }
 
     public function testAPIキーがない場合に例外を投げること(): void
     {
-        putenv('GEMINI_API_KEY_LINE_AI_BOT');
+        putenv('GEMINI_API_KEY_TIGERS_RESULT_DELIVERY');
 
         $this->expectException(\RuntimeException::class);
         (new AiSummaryService())->summarize([], []);

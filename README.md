@@ -50,7 +50,7 @@
 | :--- | :--- | :--- |
 | `APP_ENV` | 実行環境の指定（`production`, `test`, `development`）。 | 未設定時のデフォルトは `development` |
 | `LINE_TOKENS_N_TARGETS` | LINE Bot のアクセストークンおよび送信先ターゲット ID を保持する JSON 文字列。 | 各環境（`bball`, `nobu` 等）に対応するトークン／ターゲット ID を格納 |
-| `GEMINI_API_KEY_LINE_AI_BOT` | Gemini API のシークレットキー。 | GCP Secret Managerから注入し、Gemini `gemini-3.5-flash-lite` による要約生成で使用 |
+| `GEMINI_API_KEY_TIGERS_RESULT_DELIVERY` | Gemini API のシークレットキー。 | GCP Secret Managerから注入し、Gemini `gemini-3.5-flash-lite` による要約生成で使用 |
 
 ### データ管理 (Firestore)
 

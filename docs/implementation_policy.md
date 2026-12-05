@@ -28,7 +28,7 @@
 | 変数名 | 説明 | 備考 |
 | :--- | :--- | :--- |
 | `APP_ENV` | 実行環境の指定。`production`, `test`, `development` のいずれか。 | デフォルト値はなしにする（設定の問題が分かりやすくなるよう）|
-| `GEMINI_API_KEY_LINE_AI_BOT` | Gemini API のシークレットキー。 | GCP Secret Managerから注入する |
+| `GEMINI_API_KEY_TIGERS_RESULT_DELIVERY` | Gemini API のシークレットキー。 | GCP Secret Managerから注入する |
 | `K_SERVICE` | Cloud Functions のサービス名。 | URLの組み立てなどに使用 |
 
 Gemini APIキーなどの機密値はGCP Secret Managerで管理し、デプロイ設定の `secrets_config` にシークレット名を指定してCloud Functionsの環境変数として注入します。シークレット名はサービスごとに分けます。

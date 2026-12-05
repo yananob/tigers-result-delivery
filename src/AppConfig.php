@@ -59,9 +59,9 @@ class AppConfig
      */
     public static function getGeminiApiKey(): string
     {
-        $apiKey = getenv('GEMINI_API_KEY_LINE_AI_BOT');
+        $apiKey = getenv('GEMINI_API_KEY_TIGERS_RESULT_DELIVERY');
         if (!is_string($apiKey) || trim($apiKey) === '') {
-            throw new \RuntimeException('GEMINI_API_KEY_LINE_AI_BOT が設定されていません');
+            throw new \RuntimeException('GEMINI_API_KEY_TIGERS_RESULT_DELIVERY が設定されていません');
         }
 
         return trim($apiKey);
