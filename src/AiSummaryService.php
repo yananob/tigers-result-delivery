@@ -2,35 +2,25 @@
 
 namespace App;
 
-use OpenAI;
+use GuzzleHttp\Client;
+use GuzzleHttp\ClientInterface;
 use Monolog\Logger;
 
 /**
- * OpenAI API を使用して試合結果を要約するサービス
+ * Gemini API を使用して試合結果を要約するサービス
  */
 class AiSummaryService
 {
-    private const DEFAULT_MODEL = 'gpt-6-luna';
+    private const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
-    private mixed $client;
+    private ClientInterface $client;
     private Logger $logger;
 
-    public function __construct(mixed $client = null)
+    public function __construct(?ClientInterface $client = null)
     {
         $this->logger = LoggerFactory::getLogger();
-        if ($client !== null) {
-            $this->client = $client;
-            return;
-        }
-
-        $apiKey = getenv('OPENAI_KEY_SMALL_CF_APPS');
-        if (!$apiKey) {
-            $this->logger->warning('OPENAI_KEY_SMALL_CF_APPS が設定されていないため、AI 要約はスキップされます');
-            $this->client = null;
-            return;
-        }
-        $this->logger->info('OpenAI クライアントを初期化しました', ['env' => 'OPENAI_KEY_SMALL_CF_APPS']);
-        $this->client = OpenAI::client($apiKey);
+        $this->client = $client ?? new Client();
+        $this->logger->info('Gemini クライアントを初期化しました');
     }
 
     /**
@@ -43,42 +33,57 @@ class AiSummaryService
      */
     public function summarize(array $scoringPlays, array $homeRuns, array $pitcherResults = []): ?string
     {
-        if (!$this->client) {
-            $this->logger->warning('OpenAI クライアントが初期化されていないため、要約をスキップします');
-            return null;
-        }
-
+        $apiKey = AppConfig::getGeminiApiKey();
         $prompt = $this->buildPrompt($scoringPlays, $homeRuns, $pitcherResults);
-        $this->logger->info('OpenAI API リクエストを送信します', [
+        $requestBody = [
+            'systemInstruction' => [
+                'parts' => [[
+                    'text' => 'あなたはプロのスポーツニュースキャスターです。落ち着いたトーンで、正確かつ分かりやすく試合のハイライトを伝えてください。',
+                ]],
+            ],
+            'contents' => [[
+                'role' => 'user',
+                'parts' => [['text' => $prompt]],
+            ]],
+        ];
+        $this->logger->info('Gemini API リクエストを送信します', [
             'model' => self::DEFAULT_MODEL,
-            'prompt_length' => mb_strlen($prompt)
+            'request' => $requestBody,
         ]);
-        $this->logger->debug('OpenAI へのプロンプト', ['prompt' => $prompt]);
 
         try {
-            $response = $this->client->chat()->create([
-                'model' => self::DEFAULT_MODEL,
-                'messages' => [
-                    ['role' => 'system', 'content' => 'あなたはプロのスポーツニュースキャスターです。落ち着いたトーンで、正確かつ分かりやすく試合のハイライトを伝えてください。'],
-                    ['role' => 'user', 'content' => $prompt],
+            $response = $this->client->request(
+                'POST',
+                'https://generativelanguage.googleapis.com/v1beta/models/' . self::DEFAULT_MODEL . ':generateContent',
+                [
+                    'headers' => [
+                        'Content-Type' => 'application/json',
+                        'x-goog-api-key' => $apiKey,
+                    ],
+                    'json' => $requestBody,
                 ],
-            ]);
+            );
+            $responseBody = json_decode((string) $response->getBody(), true);
+            $responseParts = $responseBody['candidates'][0]['content']['parts'] ?? null;
 
-            if (empty($response->choices) || !isset($response->choices[0]->message->content)) {
-                $this->logger->warning('OpenAI API のレスポンスにコンテンツが含まれていません');
+            if (!is_array($responseParts)) {
+                $this->logger->warning('Gemini API のレスポンスにコンテンツが含まれていません');
                 return null;
             }
 
-            $summary = trim((string)$response->choices[0]->message->content);
+            $summary = trim(implode('', array_map(
+                static fn (array $part): string => is_string($part['text'] ?? null) ? $part['text'] : '',
+                array_filter($responseParts, 'is_array'),
+            )));
             if ($summary === '') {
-                $this->logger->warning('OpenAI API から空の要約が返却されました');
+                $this->logger->warning('Gemini API から空の要約が返却されました');
                 return null;
             }
 
             $this->logger->info('AI 要約が完了しました');
             return $summary;
         } catch (\Throwable $e) {
-            $this->logger->error('OpenAI API でエラーが発生しました', ['error' => $e->getMessage()]);
+            $this->logger->error('Gemini API でエラーが発生しました', ['error' => $e->getMessage()]);
             return null;
         }
     }

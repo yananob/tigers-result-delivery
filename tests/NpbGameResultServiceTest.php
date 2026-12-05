@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\GameResult;
+use App\AiSummaryService;
 use App\NpbGameResultService;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
@@ -47,7 +48,9 @@ class NpbGameResultServiceTest extends TestCase
         $handlerStack = HandlerStack::create($mock);
         $client = new Client(['handler' => $handlerStack]);
 
-        $service = new NpbGameResultService($client);
+        $aiSummaryService = $this->createMock(AiSummaryService::class);
+        $aiSummaryService->method('summarize')->willReturn('試合の要約');
+        $service = new NpbGameResultService($client, null, $aiSummaryService);
         $result = $service->fetchGameResult(2021, 3, '3/31', '阪神');
 
         $this->assertNotNull($result, "3/31の試合データが取得できるべき");
