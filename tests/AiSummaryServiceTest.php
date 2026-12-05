@@ -3,51 +3,68 @@
 namespace Tests;
 
 use App\AiSummaryService;
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 
 class AiSummaryServiceTest extends TestCase
 {
-    private AiSummaryService $service;
+    private string|false $originalApiKey;
 
     protected function setUp(): void
     {
-        $this->service = new AiSummaryService();
+        $this->originalApiKey = getenv('GEMINI_API_KEY_LINE_AI_BOT');
+        putenv('GEMINI_API_KEY_LINE_AI_BOT=test-api-key');
     }
 
-    public function testAPIキーがない場合にnullを返すこと(): void
+    protected function tearDown(): void
     {
-        $this->assertInstanceOf(AiSummaryService::class, $this->service);
-
-        // 環境変数を一時的にクリア
-        $originalKey = getenv('OPENAI_KEY_SMALL_CF_APPS');
-        putenv('OPENAI_KEY_SMALL_CF_APPS');
-
-        $service = new AiSummaryService();
-        $result = $service->summarize([], [], []);
-        $this->assertNull($result);
-
-        // 元に戻す
-        if ($originalKey !== false) {
-            putenv("OPENAI_KEY_SMALL_CF_APPS=$originalKey");
+        if ($this->originalApiKey === false) {
+            putenv('GEMINI_API_KEY_LINE_AI_BOT');
+        } else {
+            putenv('GEMINI_API_KEY_LINE_AI_BOT=' . $this->originalApiKey);
         }
     }
 
-    public function testスコアプレーから要約が生成可能であること(): void
+    public function testAPIキーがない場合に例外を投げること(): void
     {
-        // 環境変数を一時的にクリアして、APIリクエストが発生しないようにする
-        $originalKey = getenv('OPENAI_KEY_SMALL_CF_APPS');
-        putenv('OPENAI_KEY_SMALL_CF_APPS');
+        putenv('GEMINI_API_KEY_LINE_AI_BOT');
 
-        $service = new AiSummaryService();
-        // 実際のリクエストは送らないが、引数の型チェックとして
-        $result = $service->summarize(['play'], ['hr'], ['win']);
-        // APIキーがない環境では null が返るのが正しい（型エラーにならないことが重要）
-        $this->assertNull($result);
+        $this->expectException(\RuntimeException::class);
+        (new AiSummaryService())->summarize([], []);
+    }
 
-        // 元に戻す
-        if ($originalKey !== false) {
-            putenv("OPENAI_KEY_SMALL_CF_APPS=$originalKey");
-        }
+    public function testGeminiAPIへ要約リクエストを送信すること(): void
+    {
+        $history = [];
+        $handler = HandlerStack::create(new MockHandler([
+            new Response(200, [], json_encode([
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [['text' => '試合の要約']],
+                    ],
+                ]],
+            ], JSON_THROW_ON_ERROR)),
+        ]));
+        $handler->push(Middleware::history($history));
+        $service = new AiSummaryService(new Client(['handler' => $handler]));
+
+        $result = $service->summarize(['得点プレー'], ['本塁打'], ['責任投手']);
+
+        $this->assertSame('試合の要約', $result);
+        $this->assertCount(1, $history);
+        $request = $history[0]['request'];
+        $this->assertSame(
+            '/v1beta/models/gemini-3.5-flash-lite:generateContent',
+            $request->getUri()->getPath(),
+        );
+        $this->assertSame('test-api-key', $request->getHeaderLine('x-goog-api-key'));
+        $requestBody = json_decode((string) $request->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('user', $requestBody['contents'][0]['role']);
+        $this->assertStringContainsString('得点プレー', $requestBody['contents'][0]['parts'][0]['text']);
     }
 
     public function testBuildPrompt(): void

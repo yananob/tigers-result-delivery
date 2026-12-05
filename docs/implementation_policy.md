@@ -21,13 +21,17 @@
 
 環境変数は、アプリケーションの挙動を環境（開発・テスト・本番）ごとに切り替えるために重要です。
 
+アプリケーションで使用する環境変数は、値を使用する前に設定されていることを検証します。値が設定されていない場合は例外を発生させ、エラーを検知できるようにします。
+
 ### 主要な環境変数
 
 | 変数名 | 説明 | 備考 |
 | :--- | :--- | :--- |
 | `APP_ENV` | 実行環境の指定。`production`, `test`, `development` のいずれか。 | デフォルト値はなしにする（設定の問題が分かりやすくなるよう）|
-| `OPENAI_KEY_XXXX` | OpenAI API のシークレットキー。 | `XXXX` はアプリごとに変える |
+| `GEMINI_API_KEY_LINE_AI_BOT` | Gemini API のシークレットキー。 | GCP Secret Managerから注入する |
 | `K_SERVICE` | Cloud Functions のサービス名。 | URLの組み立てなどに使用 |
+
+Gemini APIキーなどの機密値はGCP Secret Managerで管理し、デプロイ設定の `secrets_config` にシークレット名を指定してCloud Functionsの環境変数として注入します。シークレット名はサービスごとに分けます。
 
 ### 環境変数の取得方法
 

@@ -53,6 +53,21 @@ class AppConfig
     }
 
     /**
+     * Gemini APIキーを取得します。
+     *
+     * @throws \RuntimeException Gemini APIキーが設定されていない場合
+     */
+    public static function getGeminiApiKey(): string
+    {
+        $apiKey = getenv('GEMINI_API_KEY_LINE_AI_BOT');
+        if (!is_string($apiKey) || trim($apiKey) === '') {
+            throw new \RuntimeException('GEMINI_API_KEY_LINE_AI_BOT が設定されていません');
+        }
+
+        return trim($apiKey);
+    }
+
+    /**
      * 開発環境であるかどうかを返します。
      *
      * @return bool 開発環境である場合はtrue。
